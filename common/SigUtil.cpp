@@ -60,6 +60,7 @@ namespace SigUtil
 
     void setTerminationFlag()
     {
+        assert(ShutdownRequestFlag);
         TerminationFlag = true;
     }
 
