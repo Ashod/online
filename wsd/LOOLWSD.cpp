@@ -3413,11 +3413,9 @@ private:
         //FIXME: The DocumentURI includes the WOPISrc, which makes it potentially invalid URI.
         const std::string url = requestDetails.getLegacyDocumentURI();
 
-        LOG_INF("URL [" << url << "].");
+        LOG_INF("URL [" << url << "] for Proxy request.");
         const auto uriPublic = DocumentBroker::sanitizeURI(url);
-        LOG_INF("URI [" << uriPublic.getPath() << "].");
         const auto docKey = DocumentBroker::getDocKey(uriPublic);
-        LOG_INF("DocKey [" << docKey << "].");
         const std::string fileId = Util::getFilenameFromURL(docKey);
         Util::mapAnonymized(fileId, fileId); // Identity mapping, since fileId is already obfuscated
 
@@ -3530,11 +3528,9 @@ private:
 #endif
             }
 
-            LOG_INF("URL [" << url << "].");
+            LOG_INF("URL [" << url << "] for WS Request.");
             const auto uriPublic = DocumentBroker::sanitizeURI(url);
-            LOG_INF("URI [" << uriPublic.getPath() << "].");
             const auto docKey = DocumentBroker::getDocKey(uriPublic);
-            LOG_INF("DocKey [" << docKey << "].");
             const std::string fileId = Util::getFilenameFromURL(docKey);
             Util::mapAnonymized(fileId, fileId); // Identity mapping, since fileId is already obfuscated
 
