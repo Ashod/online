@@ -819,12 +819,14 @@ window.app = { // Shouldn't have any functions defined.
 		var encodedDocUrl = encodeURIComponent(docUrlParams) + suffix + wopiSrc;
 		if (global.hexifyUrl)
 			encodedDocUrl = global.hexEncode(encodedDocUrl);
+		console.log('makeDocAndWopiSrcUrl: root [' + root + '] docUrlParams [' + docUrlParams + '] suffix [' + suffix + '] wopiSrcParam [' + wopiSrcParam + ']: ' + root + encodedDocUrl + '/ws');
 		return root + encodedDocUrl + '/ws';
 	};
 
 	// Form a valid WS URL to the host with the given path and
 	// encode the document URL and params.
 	global.makeWsUrlWopiSrc = function (path, docUrlParams, suffix, wopiSrcParam) {
+		console.log('makeWsUrlWopiSrc: path [' + path + '] docUrlParams [' + docUrlParams + '] suffix [' + suffix + '] wopiSrcParam [' + wopiSrcParam + ']');
 		var websocketURI = global.makeWsUrl(path);
 		return global.makeDocAndWopiSrcUrl(websocketURI, docUrlParams, suffix, wopiSrcParam);
 	};

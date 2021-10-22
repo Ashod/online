@@ -258,10 +258,12 @@ m4_ifelse(MOBILEAPP,[true],
 
     <script>
 m4_ifelse(MOBILEAPP,[true],
-     [window.host = '';
+    [
+      window.host = '';
       window.serviceRoot = '';
       window.hexifyUrl = false;
       window.versionPath = '%VERSION%';
+      window.viewToken = '%VIEW_TOKEN%';
       window.accessToken = '';
       window.accessTokenTTL = '';
       window.accessHeader = '';
@@ -277,10 +279,12 @@ m4_ifelse(MOBILEAPP,[true],
       window.socketProxy = false;
       window.tileSize = 256;
       window.uiDefaults = {};],
-     [window.host = '%HOST%';
+    [
+      window.host = '%HOST%';
       window.serviceRoot = '%SERVICE_ROOT%';
       window.hexifyUrl = %HEXIFY_URL%;
       window.versionPath = '%VERSION%';
+      window.viewToken = '%VIEW_TOKEN%';
       window.accessToken = '%ACCESS_TOKEN%';
       window.accessTokenTTL = '%ACCESS_TOKEN_TTL%';
       window.accessHeader = '%ACCESS_HEADER%';
