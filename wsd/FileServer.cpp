@@ -266,10 +266,9 @@ bool FileServerRequestHandler::isAdminLoggedIn(const HTTPRequest& request,
     return true;
 }
 
-void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
-                                             const RequestDetails &requestDetails,
-                                             Poco::MemoryInputStream& message,
-                                             const std::shared_ptr<StreamSocket>& socket)
+std::map<std::string, std::string> FileServerRequestHandler::handleRequest(
+    const HTTPRequest& request, const RequestDetails& requestDetails,
+    Poco::MemoryInputStream& message, const std::shared_ptr<StreamSocket>& socket)
 {
     try
     {
@@ -308,7 +307,7 @@ void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
                 std::ostringstream oss;
                 response.write(oss);
                 socket->send(oss.str());
-                return;
+                return {};
             }
         }
 
@@ -355,8 +354,7 @@ void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
                 endPoint == "uno-localizations.json" ||
                 endPoint == "uno-localizations-override.json")
         {
-            preprocessFile(request, requestDetails, message, socket);
-            return;
+            return preprocessFile(request, requestDetails, message, socket);
         }
 
         if (request.getMethod() == HTTPRequest::HTTP_GET)
@@ -368,7 +366,7 @@ void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
                 endPoint == "adminLog.html")
             {
                 preprocessAdminFile(request, requestDetails, socket);
-                return;
+                return {};
             }
 
             if (endPoint == "admin-bundle.js" ||
@@ -428,7 +426,7 @@ void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
                         "\r\n";
                     socket->send(oss.str());
                     socket->shutdown();
-                    return;
+                    return {};
                 }
             }
 
@@ -444,7 +442,7 @@ void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
                 // Avoids having to restart loolwsd everytime you make a change in loleaflet
                 const std::string filePath = Poco::Path(LOOLWSD::FileServerRoot, relPath).absolute().toString();
                 HttpHelper::sendFileAndShutdown(socket, filePath, mimeType, &response, noCache);
-                return;
+                return {};
             }
 #endif
             if (gzip)
@@ -491,6 +489,8 @@ void FileServerRequestHandler::handleRequest(const HTTPRequest& request,
         sendError(404, request, socket, "404 - file not found!",
                   "There seems to be a problem locating");
     }
+
+    return {};
 }
 
 void FileServerRequestHandler::sendError(int errorCode, const Poco::Net::HTTPRequest& request,
@@ -655,10 +655,9 @@ constexpr char BRANDING_UNSUPPORTED[] = "branding-unsupported";
 namespace {
 }
 
-void FileServerRequestHandler::preprocessFile(const HTTPRequest& request,
-                                              const RequestDetails &requestDetails,
-                                              Poco::MemoryInputStream& message,
-                                              const std::shared_ptr<StreamSocket>& socket)
+std::map<std::string, std::string> FileServerRequestHandler::preprocessFile(
+    const HTTPRequest& request, const RequestDetails& requestDetails,
+    Poco::MemoryInputStream& message, const std::shared_ptr<StreamSocket>& socket)
 {
     ServerURL cnxDetails(requestDetails);
 
@@ -673,17 +672,23 @@ void FileServerRequestHandler::preprocessFile(const HTTPRequest& request,
     // to the embedded document URI. Here we extract those params
     // from the GET URI and set them in the generated html (see loleaflet.html.m4).
     HTMLForm form(request, message);
-    const std::string accessToken = form.get("access_token", "");
-    const std::string accessTokenTtl = form.get("access_token_ttl", "");
-    LOG_TRC("access_token=" << accessToken << ", access_token_ttl=" << accessTokenTtl);
-    const std::string accessHeader = form.get("access_header", "");
-    LOG_TRC("access_header=" << accessHeader);
-    const std::string uiDefaults = form.get("ui_defaults", "");
-    LOG_TRC("ui_defaults=" << uiDefaults);
-    const std::string cssVars = form.get("css_variables", "");
-    LOG_TRC("css_variables=" << cssVars);
-    const std::string postMessageOrigin = form.get("postmessage_origin", "");
-    LOG_TRC("postmessage_origin" << postMessageOrigin);
+    std::map<std::string, std::string> viewInvariants;
+
+    // Helper to extract entries from the form, log, capture, and return.
+    auto extract = [&](const std::string& name, const std::string& def) -> std::string
+    {
+        std::string value = form.get(name, def);
+        LOG_TRC(name << '=' << value);
+        viewInvariants[name] = value; // Capture the form-field in question.
+        return value;
+    };
+
+    const std::string accessToken = extract("access_token", "");
+    const std::string accessTokenTtl = extract("access_token_ttl", "");
+    const std::string accessHeader = extract("access_header", "");
+    const std::string uiDefaults = extract("ui_defaults", "");
+    const std::string cssVars = extract("css_variables", "");
+    const std::string postMessageOrigin = extract("postmessage_origin", "");
     // Escape bad characters in access token.
     // This is placed directly in javascript in loleaflet.html, we need to make sure
     // that no one can do anything nasty with their clever inputs.
@@ -809,6 +814,8 @@ void FileServerRequestHandler::preprocessFile(const HTTPRequest& request,
             cookieTokens << (*it).first << '=' << (*it).second << (std::next(it) != cookies.end() ? ":" : "");
 
         const std::string cookiesString = cookieTokens.str();
+        viewInvariants["cookies"] = cookiesString; // Capture the cookies.
+
         if (!cookiesString.empty())
             LOG_DBG("Captured cookies: " << cookiesString);
         Poco::replaceInPlace(preprocess, std::string("%REUSE_COOKIES%"), cookiesString);
@@ -844,6 +851,8 @@ void FileServerRequestHandler::preprocessFile(const HTTPRequest& request,
         {
             std::string wopiFrameAncestor;
             Poco::URI::decode(param.second, wopiFrameAncestor);
+            viewInvariants["wopisrc"] = wopiFrameAncestor; // Capture WOPISrc.
+
             Poco::URI uriWopiFrameAncestor(wopiFrameAncestor);
             // Remove parameters from URL
             wopiFrameAncestor = uriWopiFrameAncestor.getHost();
@@ -951,6 +960,8 @@ void FileServerRequestHandler::preprocessFile(const HTTPRequest& request,
 
     socket->send(oss.str());
     LOG_DBG("Sent file: " << relPath << ": " << preprocess);
+
+    return viewInvariants;
 }
 
 void FileServerRequestHandler::preprocessAdminFile(const HTTPRequest& request,

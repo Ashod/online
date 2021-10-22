@@ -2606,7 +2606,9 @@ private:
             {
                 // File server
                 assert(socket && "Must have a valid socket");
-                FileServerRequestHandler::handleRequest(request, requestDetails, message, socket);
+                std::map<std::string, std::string> viewInvariants =
+                    FileServerRequestHandler::handleRequest(request, requestDetails, message,
+                                                            socket);
                 socket->shutdown();
             }
             else if (requestDetails.equals(RequestDetails::Field::Type, "lool") &&

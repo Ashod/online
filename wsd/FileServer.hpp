@@ -20,10 +20,11 @@ class FileServerRequestHandler
 
     static std::string getRequestPathname(const Poco::Net::HTTPRequest& request);
 
-    static void preprocessFile(const Poco::Net::HTTPRequest& request,
-                               const RequestDetails &requestDetails,
-                               Poco::MemoryInputStream& message,
-                               const std::shared_ptr<StreamSocket>& socket);
+    /// Preprocess the requested file and send back.
+    /// Returns the extracted view-specific invariants.
+    static std::map<std::string, std::string>
+    preprocessFile(const Poco::Net::HTTPRequest& request, const RequestDetails& requestDetails,
+                   Poco::MemoryInputStream& message, const std::shared_ptr<StreamSocket>& socket);
     static void preprocessAdminFile(const Poco::Net::HTTPRequest& request,
                                     const RequestDetails &requestDetails,
                                     const std::shared_ptr<StreamSocket>& socket);
@@ -40,10 +41,9 @@ public:
     /// Evaluate if the cookie exists, and if not, ask for the credentials.
     static bool isAdminLoggedIn(const Poco::Net::HTTPRequest& request, Poco::Net::HTTPResponse& response);
 
-    static void handleRequest(const Poco::Net::HTTPRequest& request,
-                              const RequestDetails &requestDetails,
-                              Poco::MemoryInputStream& message,
-                              const std::shared_ptr<StreamSocket>& socket);
+    static std::map<std::string, std::string>
+    handleRequest(const Poco::Net::HTTPRequest& request, const RequestDetails& requestDetails,
+                  Poco::MemoryInputStream& message, const std::shared_ptr<StreamSocket>& socket);
 
     /// Read all files that we can serve into memory and compress them.
     static void initialize();
