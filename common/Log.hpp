@@ -273,12 +273,16 @@ static constexpr std::size_t skipPathPrefix(const char (&s)[N], std::size_t n = 
 #define LOG_END(LOG) LOG << "| " << LOG_FILE_NAME(__FILE__) << ":" STRING(__LINE__)
 
 #define LOG_BODY_(LOG, PRIO, LVL, X, END)                                                          \
-    char b_[1024];                                                                                 \
-    std::ostringstream oss_(Log::prefix<sizeof(b_) - 1>(b_, LVL), std::ostringstream::ate);        \
-    logPrefix(oss_);                                                                               \
-    oss_ << std::boolalpha << X;                                                                   \
-    END(oss_);                                                                                     \
-    LOG_LOG(LOG, PRIO, LVL, oss_.str())
+    [&]() __attribute__((noinline))                                          \
+    {                                                                                              \
+        char b_[1024];                                                                             \
+        std::ostringstream oss_(Log::prefix<sizeof(b_) - 1>(b_, LVL), std::ostringstream::ate);    \
+        logPrefix(oss_);                                                                           \
+        oss_ << std::boolalpha << X;                                                               \
+        END(oss_);                                                                                 \
+        LOG_LOG(LOG, PRIO, LVL, oss_.str());                                                       \
+    }                                                                                              \
+    ()
 
 #define LOG_ANY(X)                                                                                 \
     char b_[1024];                                                                                 \
