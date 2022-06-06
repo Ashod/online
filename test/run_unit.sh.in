@@ -80,7 +80,7 @@ if ${trace} \
 				   --o:child_root_path="$jails_path" \
 				   --o:security.capabilities="${capabilities}" \
 				   --o:storage.filesystem[@allow]=true \
-				   --o:logging.level=error \
+				   --o:logging.level=trace \
 				   --o:ssl.key_file_path="${abs_top_builddir}/etc/key.pem" \
 				   --o:ssl.cert_file_path="${abs_top_builddir}/etc/cert.pem" \
 				   --o:ssl.ca_file_path="${abs_top_builddir}/etc/ca-chain.cert.pem" \
