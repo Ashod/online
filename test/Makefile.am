@@ -35,9 +35,7 @@ all_la_unit_tests = \
 	unit-wopi-save-on-exit.la \
 	unit-crash.la \
 	unit-integration.la \
-	unit-close.la \
 	unit-calc.la \
-	unit-password-protected.la \
 	unit-wopi-fileurl.la \
 	unit-copy-paste.la \
 	unit-http.la \
@@ -54,15 +52,12 @@ all_la_unit_tests = \
 	unit-tiff-load.la \
 	unit_wopi_renamefile.la \
 	unit-wopi-async-upload-modifyclose.la \
-	unit-convert.la \
 	unit-storage.la \
 	unit-wopi-stuck-save.la \
 	unit-rendering-options.la \
 	unit-paste.la \
 	unit-large-paste.la \
 	unit_wopi_watermark.la \
-	unit-wopi-saveas-with-encoded-file-name.la \
-	unit-wopi-saveas.la \
 	unit-wopi-crash-modified.la \
 	unit-typing.la \
 	unit-wopi-httpredirectloop.la \
