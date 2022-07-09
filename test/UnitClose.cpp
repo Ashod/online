@@ -60,8 +60,12 @@ UnitBase::TestResult UnitClose::testCloseAfterClose()
     {
         TST_LOG("Connecting and loading.");
         Poco::URI uri(helpers::getTestServerURI());
-        std::shared_ptr<COOLWebSocket> socket
-            = helpers::loadDocAndGetSocket("hello.odt", uri, testname);
+
+        std::shared_ptr<SocketPoll> socketPoll = std::make_shared<SocketPoll>("ClosePoll");
+        socketPoll->startThread();
+
+        std::shared_ptr<http::WebSocketSession> socket =
+            helpers::loadDocAndGetSession(socketPoll, "hello.odt", uri, testname);
 
         // send normal socket shutdown
         TST_LOG("Disconnecting.");
@@ -114,8 +118,12 @@ UnitBase::TestResult UnitClose::testFontList()
     {
         // Load a document
         Poco::URI uri(helpers::getTestServerURI());
-        std::shared_ptr<COOLWebSocket> socket
-            = helpers::loadDocAndGetSocket("setclientpart.odp", uri, testname);
+
+        std::shared_ptr<SocketPoll> socketPoll = std::make_shared<SocketPoll>("ClosePoll");
+        socketPoll->startThread();
+
+        std::shared_ptr<http::WebSocketSession> socket =
+            helpers::loadDocAndGetSession(socketPoll, "setclientpart.odp", uri, testname);
 
         helpers::sendTextFrame(socket, "commandvalues command=.uno:CharFontName", testname);
         const std::vector<char> response
@@ -141,8 +149,12 @@ UnitBase::TestResult UnitClose::testGraphicInvalidate()
     {
         // Load a document.
         Poco::URI uri(helpers::getTestServerURI());
-        std::shared_ptr<COOLWebSocket> socket
-            = helpers::loadDocAndGetSocket("shape.ods", uri, testname);
+
+        std::shared_ptr<SocketPoll> socketPoll = std::make_shared<SocketPoll>("ClosePoll");
+        socketPoll->startThread();
+
+        std::shared_ptr<http::WebSocketSession> socket =
+            helpers::loadDocAndGetSession(socketPoll, "shape.ods", uri, testname);
 
         // Send click message
         helpers::sendTextFrame(
@@ -177,11 +189,15 @@ UnitBase::TestResult UnitClose::testAlertAllUsers()
     static_assert(MAX_DOCUMENTS >= 2, "MAX_DOCUMENTS must be at least 2");
     try
     {
-        std::shared_ptr<COOLWebSocket> socket[4];
 
         Poco::URI uri(helpers::getTestServerURI());
-        socket[0] = helpers::loadDocAndGetSocket("hello.odt", uri, testname);
-        socket[1] = helpers::loadDocAndGetSocket("Example.odt", uri, testname);
+
+        std::shared_ptr<SocketPoll> socketPoll = std::make_shared<SocketPoll>("ClosePoll");
+        socketPoll->startThread();
+
+        std::shared_ptr<http::WebSocketSession> socket;
+        socket.emplace_back(helpers::loadDocAndGetSession(socketPoll, "hello.odt", uri, testname));
+        socket.emplace_back(helpers::loadDocAndGetSession(socketPoll, "Example.odt", uri, testname));
 
         // Simulate disk full.
         helpers::sendTextFrame(socket[0], "uno .uno:fakeDiskFull", testname);
