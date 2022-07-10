@@ -843,6 +843,13 @@ else
     AC_MSG_RESULT([no])
 fi
 
+#-Wconversion -Wsign-conversion -Wstack-protector 
+SECFLAGS="-pie -fPIE -fstack-protector-all -D_FORTIFY_SOURCE=2 -Wformat-security -fstack-protector-all --param ssp-buffer-size=4 -fsanitize=signed-integer-overflow -fsanitize-undefined-trap-on-error"
+CXXFLAGS="$CXXFLAGS $SECFLAGS"
+CFLAGS="$CFLAGS $SECFLAGS"
+#LDFLAGS="$LDFLAGS -Wl,-z,now -Wl,-z,relro -Wl,dynamicbase -Wl,nxcompat"
+LDFLAGS="$LDFLAGS -Wl,-z,now -Wl,-z,relro"
+
 # Fuzzing.
 AC_MSG_CHECKING([whether to build fuzzers])
 if test "$enable_fuzzers" = "yes"; then
