@@ -830,9 +830,9 @@ AC_SUBST(VEREIGN_URL)
 # Test for build environment
 
 AS_IF([test "$ENABLE_GTKAPP" != true],
-[CXXFLAGS="$CXXFLAGS -Wall -Wextra -Wshadow"])
+[CXXFLAGS="$CXXFLAGS -Wextra -Wshadow"])
 
-CFLAGS="$CFLAGS -Wall -Wextra"
+CFLAGS="$CFLAGS -Wextra"
 
 AC_MSG_CHECKING([whether to turn warnings to errors])
 if test -z "$enable_werror" -o "$enable_werror" = "yes"; then

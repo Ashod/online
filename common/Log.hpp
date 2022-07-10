@@ -452,4 +452,31 @@ static constexpr std::size_t skipPathPrefix(const char (&s)[N], std::size_t n = 
 #define LOG_ASSERT(condition) LOG_ASSERT_MSG(condition, "Precondition failed")
 #endif
 
+#undef LOG_TRC
+#define LOG_TRC(X) (void)0
+
+#undef LOG_DBG
+#define LOG_DBG(X) (void)0
+
+#undef LOG_INF
+#define LOG_INF(X) (void)0
+
+#undef LOG_WRN
+#define LOG_WRN(X) (void)0
+
+#undef LOG_ERR
+#define LOG_ERR(X) (void)0
+
+#undef LOG_FTL
+#define LOG_FTL(X) (void)0
+
+#undef LOG_SYS
+#define LOG_SYS(X) (void)0
+///
+// #undef LOG_SYS_ERRNO
+// #define LOG_SYS_ERRNO(X, Y) (void)0
+
+#undef LOG_SFL
+#define LOG_SFL(X) (void)0
+
 /* vim:set shiftwidth=4 softtabstop=4 expandtab: */
