@@ -844,7 +844,7 @@ else
 fi
 
 #-Wconversion -Wsign-conversion -Wstack-protector 
-SECFLAGS="-pie -fPIE -fstack-protector-all -D_FORTIFY_SOURCE=2 -Wformat-security -fstack-protector-all --param ssp-buffer-size=4 -fsanitize=signed-integer-overflow -fsanitize-undefined-trap-on-error"
+SECFLAGS="-pie -fPIE -D_FORTIFY_SOURCE=2 -Wformat-security -fstack-protector-all --param ssp-buffer-size=4 -fsanitize=signed-integer-overflow -fsanitize-undefined-trap-on-error"
 CXXFLAGS="$CXXFLAGS $SECFLAGS"
 CFLAGS="$CFLAGS $SECFLAGS"
 #LDFLAGS="$LDFLAGS -Wl,-z,now -Wl,-z,relro -Wl,dynamicbase -Wl,nxcompat"
