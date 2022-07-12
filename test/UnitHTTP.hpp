@@ -121,13 +121,18 @@ namespace UnitHTTP
 
 class UnitWebSocket
 {
+    std::shared_ptr<SocketPoll> _socketPoll;
+
     Poco::Net::HTTPClientSession* _session;
     COOLWebSocket* _socket;
 
 public:
     /// Get a websocket connected for a given URL
     UnitWebSocket(const std::string& docURL)
+        : _socketPoll(std::make_shared<SocketPoll>("WebSocketPoll"))
     {
+        _socketPoll->startThread();
+
         try {
             UnitHTTPServerResponse response;
             UnitHTTPServerRequest request(response, docURL);
