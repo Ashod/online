@@ -2888,6 +2888,7 @@ void ChildSession::loKitCallback(const int type, const std::string& payload)
             consistencyCheckJail();
 
             renameForUpload(getJailedFilePath());
+            performDownloadAs("in-browser-copy", "browsercopy", "", "");
 
 #else // MOBILEAPP
             // After the document has been saved (into the temporary copy that we set up in
