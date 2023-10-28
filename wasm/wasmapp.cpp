@@ -219,9 +219,15 @@ void closeDocument()
     LOG_DBG("COOLWSD has finished.");
 }
 
-int main(int, char*[])
+int main(int argc, char* argv_main[])
 {
     std::cout << "================ Here is main()" << std::endl;
+
+    if (argc < 2)
+    {
+        std::cout << "Error: expected argument with document URL not found" << std::endl;
+        return 1;
+    }
 
     Log::initialize("WASM", "error", false, false, {});
     Util::setThreadName("main");
@@ -237,6 +243,8 @@ int main(int, char*[])
     Util::setThreadName("app");
 
     fakeClientFd = fakeSocketSocket();
+
+    emscripten_wget(argv_main[1], "/sample.docx");
 
     // We run COOOLWSD::run() in a thread of its own so that main() can return.
     std::thread([&]
