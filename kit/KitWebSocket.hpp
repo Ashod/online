@@ -53,8 +53,9 @@ public:
 
     int getKitId() const { return _mobileAppDocId; }
 
-protected:
     virtual void handleMessage(const std::vector<char>& data) override;
+
+protected:
     virtual void enableProcessInput(bool enable = true) override;
     virtual void onDisconnect() override;
 };

@@ -312,6 +312,7 @@ private:
 #endif
         _shuttingDown = false;
     }
+
     bool handleTCPStream(const std::shared_ptr<StreamSocket>& socket)
     {
         assert(socket && "Expected a valid socket instance.");

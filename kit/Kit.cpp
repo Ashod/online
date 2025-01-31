@@ -139,6 +139,7 @@ class Document;
 static Document *singletonDocument = nullptr;
 static std::unique_ptr<Util::ThreadCounter> threadCounter;
 static std::unique_ptr<Util::FDCounter> fdCounter;
+std::shared_ptr<KitWebSocketHandler> FuzzKitWebSocketHandler; ///< Only for fuzzing.
 
 int getCurrentThreadCount()
 {
@@ -3701,7 +3702,8 @@ void lokit_main(
 
             // Setup the OSL sandbox
             allowedPaths += ":r:" + pathFromFileURL(userdir_url);
-            ::setenv("SAL_ALLOWED_PATHS", allowedPaths.c_str(), 1);
+            if (!Util::isFuzzing())
+                ::setenv("SAL_ALLOWED_PATHS", allowedPaths.c_str(), 1);
 
 #if ENABLE_DEBUG
             ::setenv("SAL_ABORT_ON_FORBIDDEN", "1", 1);
@@ -3859,34 +3861,43 @@ void lokit_main(
         mainKit->runOnClientThread(); // We will do the polling on this thread.
 
         std::shared_ptr<KitWebSocketHandler> websocketHandler =
-            std::make_shared<KitWebSocketHandler>("child_ws", loKit, jailId, mainKit, numericIdentifier);
+            std::make_shared<KitWebSocketHandler>("child_ws", loKit, jailId, mainKit,
+                                                  numericIdentifier);
 
+        if (Util::isFuzzing())
+        {
+            FuzzKitWebSocketHandler = websocketHandler;
+        }
+        else
+        {
 #if !MOBILEAPP
 
-        std::vector<int> shareFDs;
-        if (ProcSMapsFile >= 0)
-            shareFDs.push_back(ProcSMapsFile);
+            std::vector<int> shareFDs;
+            if (ProcSMapsFile >= 0)
+                shareFDs.push_back(ProcSMapsFile);
 
-        if (isURPEnabled())
-        {
-            if (pipe2(URPtoLoFDs, O_CLOEXEC) != 0 || pipe2(URPfromLoFDs, O_CLOEXEC | O_NONBLOCK) != 0)
-                LOG_ERR("Failed to create urp pipe " << strerror(errno));
-            else
+            if (isURPEnabled())
             {
-                shareFDs.push_back(URPtoLoFDs[1]);
-                shareFDs.push_back(URPfromLoFDs[0]);
+                if (pipe2(URPtoLoFDs, O_CLOEXEC) != 0 ||
+                    pipe2(URPfromLoFDs, O_CLOEXEC | O_NONBLOCK) != 0)
+                    LOG_ERR("Failed to create urp pipe " << strerror(errno));
+                else
+                {
+                    shareFDs.push_back(URPtoLoFDs[1]);
+                    shareFDs.push_back(URPfromLoFDs[0]);
+                }
             }
-        }
 
-        if (!mainKit->insertNewUnixSocket(MasterLocation, pathAndQuery, websocketHandler,
-                                          &shareFDs))
-        {
-            LOG_SFL("Failed to connect to WSD. Will exit.");
-            Util::forcedExit(EX_SOFTWARE);
-        }
+            if (!mainKit->insertNewUnixSocket(MasterLocation, pathAndQuery, websocketHandler,
+                                              &shareFDs))
+            {
+                LOG_SFL("Failed to connect to WSD. Will exit.");
+                Util::forcedExit(EX_SOFTWARE);
+            }
 #else
-        mainKit->insertNewFakeSocket(docBrokerSocket, websocketHandler);
+            mainKit->insertNewFakeSocket(docBrokerSocket, websocketHandler);
 #endif
+        }
 
         LOG_INF("New kit client websocket inserted.");
 

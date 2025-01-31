@@ -192,7 +192,8 @@ noinst_PROGRAMS += \
 		   admin_fuzzer \
 		   clientsession_fuzzer \
 		   httpresponse_fuzzer \
-		   httpecho_fuzzer
+		   httpecho_fuzzer \
+		   kit_fuzzer
 endif
 
 connect_SOURCES = tools/Connect.cpp \
@@ -293,6 +294,15 @@ httpecho_fuzzer_SOURCES = \
 			       fuzzer/HttpEcho.cpp
 httpecho_fuzzer_LDFLAGS = -fsanitize=fuzzer $(AM_LDFLAGS)
 httpecho_fuzzer_LDADD = libsimd.a
+
+kit_fuzzer_CPPFLAGS = \
+				$(AM_CPPFLAGS) \
+        -I${top_srcdir}/test
+kit_fuzzer_SOURCES = \
+			       $(common_fuzzer_sources) \
+			       fuzzer/KitFuzz.cpp
+kit_fuzzer_LDFLAGS = -fsanitize=fuzzer $(AM_LDFLAGS)
+kit_fuzzer_LDADD = libsimd.a
 
 endif # ENABLE_LIBFUZZER
 

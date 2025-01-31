@@ -1,0 +1,112 @@
+/* -*- Mode: C++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4; fill-column: 100 -*- */
+/*
+ * Copyright the Collabora Online contributors.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+#include "config.h"
+
+#include "SetupKitEnvironment.hpp"
+#include "JailUtil.hpp"
+#include <fuzzer/Common.hpp>
+#include <kit/Kit.hpp>
+#include <kit/KitWebSocket.hpp>
+#include <common/ConfigUtil.hpp>
+
+#include <cstdlib>
+#include <sysexits.h>
+#include <thread>
+
+extern std::shared_ptr<KitWebSocketHandler> FuzzKitWebSocketHandler;
+
+class ConfigLayer : public Poco::Util::LayeredConfiguration
+{
+};
+
+static ConfigLayer conf;
+
+bool initializeKit()
+{
+#ifdef __SANITIZE_ADDRESS__
+    //   __lsan_do_leak_check();
+    __lsan_disable();
+#endif
+
+    ::setenv("COOL_LOGLEVEL", "error", 1);
+
+    // Initialize the config subsystem.
+    const std::unordered_map<std::string, std::string>& defAppConfig =
+        ConfigUtil::getDefaultAppConfig();
+
+    // Set default values, in case they are missing from the config file.
+    Poco::AutoPtr<ConfigUtil::AppConfigMap> defConfig(new ConfigUtil::AppConfigMap(defAppConfig));
+    conf.addWriteable(defConfig, 100); // Lowest priority
+
+    // This caches some oft-used settings and must come after overriding.
+    ConfigUtil::initialize(&conf);
+
+    const std::string childRoot = "jails/";
+    const std::string jailId = Util::rng::getFilename(16);
+    const std::string configId;
+    const std::string sysTemplate = "/home/ash/prj/lo/systemplate";
+    const std::string loTemplate = "/home/ash/prj/master/instdir";
+    const std::string UserInterface;
+
+    setupKitEnvironment(UserInterface);
+
+    // Initialize LoKit
+    if (!globalPreinit(loTemplate))
+    {
+        LOG_FTL("Failed to preinit lokit.");
+        Util::forcedExit(EX_SOFTWARE);
+    }
+
+    // Link the network and system files in sysTemplate, if possible.
+    JailUtil::SysTemplate::setupDynamicFiles(sysTemplate);
+
+    // Make dev/[u]random point to the writable devices in tmp/dev/.
+    JailUtil::SysTemplate::setupRandomDeviceLinks(sysTemplate);
+
+    // Update the dynamic files as necessary.
+    const bool sysTemplateIncomplete = !JailUtil::SysTemplate::updateDynamicFiles(sysTemplate);
+
+    std::thread(
+        [childRoot, jailId, configId, sysTemplate, loTemplate, sysTemplateIncomplete]
+        {
+            constexpr bool useMountNamespaces = false;
+            constexpr bool queryVersion = false;
+            constexpr bool DisplayVersion = false;
+            constexpr size_t spareKitId = 1;
+            constexpr bool noCapabilities = false;
+            lokit_main(childRoot, jailId, configId, sysTemplate, loTemplate, noCapabilities, true,
+                       useMountNamespaces, queryVersion, DisplayVersion, sysTemplateIncomplete,
+                       spareKitId);
+        })
+        .detach();
+
+    while (!FuzzKitWebSocketHandler)
+    {
+        std::this_thread::yield();
+    }
+
+    return true;
+}
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
+{
+    static bool initialized [[maybe_unused]] = fuzzer::DoInitialization() && initializeKit();
+
+    for (size_t i = 0; i < size; ++i)
+    {
+        FuzzKitWebSocketHandler->handleMessage(std::vector<char>(
+            reinterpret_cast<const char*>(data), reinterpret_cast<const char*>(data) + i));
+    }
+    return 0;
+}
+
+/* vim:set shiftwidth=4 softtabstop=4 expandtab: */
