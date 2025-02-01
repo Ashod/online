@@ -50,7 +50,7 @@ bool initializeKit()
     // This caches some oft-used settings and must come after overriding.
     ConfigUtil::initialize(&conf);
 
-    const std::string childRoot = "jails/";
+    const std::string childRoot = "/home/ash/prj/lo/online/fuzzer/jails/";
     const std::string jailId = Util::rng::getFilename(16);
     const std::string configId;
     const std::string sysTemplate = "/home/ash/prj/lo/systemplate";
@@ -82,7 +82,7 @@ bool initializeKit()
             constexpr bool queryVersion = false;
             constexpr bool DisplayVersion = false;
             constexpr size_t spareKitId = 1;
-            constexpr bool noCapabilities = false;
+            constexpr bool noCapabilities = true;
             lokit_main(childRoot, jailId, configId, sysTemplate, loTemplate, noCapabilities, true,
                        useMountNamespaces, queryVersion, DisplayVersion, sysTemplateIncomplete,
                        spareKitId);
