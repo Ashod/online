@@ -101,11 +101,19 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     static bool initialized [[maybe_unused]] = fuzzer::DoInitialization() && initializeKit();
 
-    for (size_t i = 0; i < size; ++i)
+    try
     {
-        FuzzKitWebSocketHandler->handleMessage(std::vector<char>(
-            reinterpret_cast<const char*>(data), reinterpret_cast<const char*>(data) + i));
+        for (size_t i = 0; i < size; ++i)
+        {
+            FuzzKitWebSocketHandler->handleMessage(std::vector<char>(
+                reinterpret_cast<const char*>(data), reinterpret_cast<const char*>(data) + i));
+        }
     }
+    catch (const std::exception&)
+    {
+        // If we caught it, no need to try longer suffixes.
+    }
+
     return 0;
 }
 
