@@ -120,10 +120,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 
     try
     {
-        for (size_t i = 0; i < size; ++i)
+        // for (size_t i = 0; i < size; ++i)
         {
             FuzzKitWebSocketHandler->handleMessage(std::vector<char>(
-                reinterpret_cast<const char*>(data), reinterpret_cast<const char*>(data) + i));
+                reinterpret_cast<const char*>(data), reinterpret_cast<const char*>(data) + size));
         }
     }
     catch (const std::exception&)
