@@ -19,6 +19,7 @@
 #include <common/ConfigUtil.hpp>
 
 #include <cstdlib>
+#include <string_view>
 #include <sysexits.h>
 #include <thread>
 
@@ -32,10 +33,12 @@ static ConfigLayer conf;
 
 bool initializeKit()
 {
-#ifdef __SANITIZE_ADDRESS__
-    //   __lsan_do_leak_check();
-    __lsan_disable();
-#endif
+    const char* docPath = std::getenv("DOC");
+    if (docPath == nullptr)
+    {
+        fprintf(stderr, "Error: The document path must be set in the DOC envar.\n");
+        exit(1);
+    }
 
     ::setenv("COOL_LOGLEVEL", "error", 1);
 
@@ -93,6 +96,20 @@ bool initializeKit()
     {
         std::this_thread::yield();
     }
+
+    constexpr std::string_view sessionMsg =
+        "session 001 %2Ftmp%2FUnitSyntheticLok7ed72386_empty.ods 001";
+
+    FuzzKitWebSocketHandler->handleMessage(
+        std::vector<char>(sessionMsg.data(), sessionMsg.data() + sessionMsg.size()));
+
+    const std::string docURI = "file://" + std::string(docPath);
+    const std::string loadMsg =
+        "child-001 load url=" + docURI + " jail=" + docURI + " xjail=" + docURI +
+        " verifyHost=false authorid=LocalUser0 xauthorid=LocalUser0 author=LocalUser#0 "
+        "xauthor=LocalUser#0 readonly=0 enableMacrosExecution=false macroSecurityLevel=1";
+    FuzzKitWebSocketHandler->handleMessage(
+        std::vector<char>(loadMsg.data(), loadMsg.data() + loadMsg.size()));
 
     return true;
 }
