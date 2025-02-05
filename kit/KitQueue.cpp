@@ -9,6 +9,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+#include <atomic>
 #include <config.h>
 
 #include "KitQueue.hpp"
@@ -21,6 +22,105 @@
 #include <iostream>
 
 #include "JsonUtil.hpp"
+
+/// Enforces exclusive access to (shared) data by a single thread.
+/// When Exclusive is false (default), the accessing thread checks
+/// that it is the only one, at entry, and the only one, at exit.
+/// When Exclusive is true, the first thread to access the data
+/// takes exclusive ownership, and any subsequent threads
+/// accessing the data would be in violation and will be caught.
+/// The check is done through an atomic int, which stores the
+/// thread-Id of the thread that has exclusive access to the data.
+/// An optional callback is invoked on failure, which by default
+/// writes to stderr and asserts. The callback gets the expected
+/// thread-Id, the actual Id, the filename, and the line number,
+/// in that order.
+template <bool Exclusive = false> class ThreadAccessChecker final
+{
+public:
+    /// The assertion callback. Invoked upon failure.
+    using Callback =
+        std::function<void(int expected, int actual, const char* const file, int line)>;
+
+    ThreadAccessChecker(
+        std::atomic_int& busy, const char* const file, const int line,
+        Callback assertion =
+            [](int expected, int actual, const char* const file, int line)
+        {
+            fprintf(stderr,
+                    "Assertion failed: expected exclusive access by our thread [%d], but found "
+                    "foreign thread [%d] instead at %s:%d\n",
+                    expected, actual, file, line);
+            assert(!"Exclusive thread access violation");
+        })
+        : _busy(busy)
+        , _file(file)
+        , _line(line)
+        , _tid(gettid())
+        , _assertion(std::move(assertion))
+    {
+        int expected = 0;
+        if (!std::atomic_compare_exchange_strong(&_busy, &expected, _tid))
+        {
+            if (_assertion)
+            {
+                _assertion(/*expected=*/0, /*actual=*/expected, _file, _line);
+            }
+        }
+    }
+
+    ~ThreadAccessChecker()
+    {
+        int expected = _tid;
+        if (!std::atomic_compare_exchange_strong(&_busy, &expected, Exclusive ? _tid : 0))
+        {
+            if (_assertion)
+            {
+                _assertion(/*expected=*/_tid, /*actual=*/expected, _file, _line);
+            }
+        }
+    }
+
+private:
+    std::atomic_int& _busy;
+    const char* const _file;
+    const int _line;
+    const int _tid;
+    Callback _assertion;
+};
+
+using ExclusiveAccess = ThreadAccessChecker<true>;
+using SerialAccess = ThreadAccessChecker<false>;
+
+#define EXCLUSIVE_ACCESS_CHECK                                                                     \
+    static std::atomic_int busy = 0;                                                               \
+    ExclusiveAccess exaccess(busy, __FILE__, __LINE__);
+
+#define SERIAL_ACCESS_CHECK                                                                        \
+    static std::atomic_int busy = 0;                                                               \
+    SerialAccess exaccess(busy, __FILE__, __LINE__);
+
+void f(int seconds)
+{
+    // EXCLUSIVE_ACCESS_CHECK;
+    SERIAL_ACCESS_CHECK;
+
+    sleep(seconds);
+}
+
+bool exclusive_access_test()
+{
+    std::thread t1(f, 0);
+    t1.join();
+    std::thread t2(f, 2);
+
+    t2.join();
+    return true;
+}
+
+static const bool xxx = exclusive_access_test();
+
+static std::atomic_int QueueAccessGuard = 0;
 
 /* static */ std::string KitQueue::Callback::toString(int view, int type,
                                                       const std::string& payload)
@@ -57,6 +157,8 @@ namespace {
 
 void KitQueue::put(const Payload& value)
 {
+    SerialAccess exaccess(QueueAccessGuard, __FILE__, __LINE__);
+
     if (value.empty())
         throw std::runtime_error("Cannot queue empty item.");
 
@@ -388,6 +490,8 @@ bool KitQueue::elideDuplicateCallback(int view, int type, const std::string &pay
 
 KitQueue::Payload KitQueue::pop()
 {
+    SerialAccess exaccess(QueueAccessGuard, __FILE__, __LINE__);
+
     if (_queue.empty())
         return Payload();
 
@@ -403,6 +507,8 @@ KitQueue::Payload KitQueue::pop()
 
 TileCombined KitQueue::popTileQueue(TilePrioritizer::Priority &priority)
 {
+    SerialAccess exaccess(QueueAccessGuard, __FILE__, __LINE__);
+
     assert(!isTileQueueEmpty());
 
     std::vector<TileDesc>* tileQueue(nullptr);
