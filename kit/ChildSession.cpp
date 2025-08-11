@@ -533,7 +533,7 @@ bool ChildSession::_handleInput(const char *buffer, int length)
     }
     else if (tokens.equals(0, "tile") || tokens.equals(0, "tilecombine"))
     {
-        assert(false && "Tile traffic should go through the DocumentBroker-LoKit WS.");
+        assert(Util::isFuzzing() && "Tile traffic should go through the DocumentBroker-LoKit WS.");
     }
     else if (tokens.equals(0, "blockingcommandstatus"))
     {
@@ -666,7 +666,7 @@ bool ChildSession::_handleInput(const char *buffer, int length)
                 newTokens.push_back(firstLine.substr(4)); // Copy the remaining part.
                 return unoCommand(newTokens);
             }
-            else if (tokens[1].find(".uno:Save") != std::string::npos)
+            else if (!Util::isFuzzing() && tokens[1].find(".uno:Save") != std::string::npos)
             {
                 LOG_ERR("Unexpected UNO Save command in client");
                 // save should go through path below
@@ -704,34 +704,40 @@ bool ChildSession::_handleInput(const char *buffer, int length)
         }
         else if (tokens.equals(0, "save"))
         {
-            bool background = tokens[1] == "background=true";
-            SigUtil::addActivity(getId(), (background ? "bg " : "") + firstLine);
+            if (!Util::isFuzzing())
+            {
+                bool background = tokens[1] == "background=true";
+                SigUtil::addActivity(getId(), (background ? "bg " : "") + firstLine);
 
-            StringVector unoSave = StringVector::tokenize("uno .uno:Save " + tokens.cat(' ', 2));
+                StringVector unoSave =
+                    StringVector::tokenize("uno .uno:Save " + tokens.cat(' ', 2));
 
-            bool saving = false;
-            if (background)
-                saving = saveDocumentBackground(unoSave);
+                bool saving = false;
+                if (background)
+                    saving = saveDocumentBackground(unoSave);
 
-            if (!saving)
-            { // fallback to foreground save
+                if (!saving)
+                { // fallback to foreground save
 
-                UnitKit::get().preSaveHook();
+                    UnitKit::get().preSaveHook();
 
-                // Disable processing of other messages while saving document
-                InputProcessingManager processInput(getProtocol(), false);
-                // disable watchdog while saving
-                WatchdogGuard watchdogGuard;
+                    // Disable processing of other messages while saving document
+                    InputProcessingManager processInput(getProtocol(), false);
+                    // disable watchdog while saving
+                    WatchdogGuard watchdogGuard;
 
-                std::chrono::steady_clock::time_point timeStart = std::chrono::steady_clock::now();
-                bool result = unoCommand(unoSave);
-                if (result)
-                {
-                    LogUiCommands uiLog(*this);
-                    uiLog.logSaveLoad("save", Poco::URI(getJailedFilePath()).getPath(), timeStart);
+                    std::chrono::steady_clock::time_point timeStart = std::chrono::steady_clock::now();
+                    bool result = unoCommand(unoSave);
+                    if (result)
+                    {
+                        LogUiCommands uiLog(*this);
+                        uiLog.logSaveLoad("save", Poco::URI(getJailedFilePath()).getPath(), timeStart);
+                    }
+
+                    return result;
                 }
-
-                return result;
+                else
+                    return true;
             }
 
             return true;

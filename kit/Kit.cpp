@@ -2533,34 +2533,11 @@ void Document::drainQueue()
                 break;
             }
 
-            const KitQueue::Payload input = _queue->pop();
+            KitQueue::Payload input = _queue->pop();
 
             LOG_TRC("Kit handling queue message: " << COOLProtocol::getAbbreviatedMessage(input));
-
-            const StringVector tokens = StringVector::tokenize(input.data(), input.size());
-
-            if (tokens.equals(0, "eof"))
-            {
-                LOG_INF("Received EOF. Finishing.");
+            if (!handleKitQueueMessage(std::move(input)))
                 break;
-            }
-            else if (tokens.equals(0, "tile") || tokens.equals(0, "tilecombine"))
-            {
-                assert(Util::isFuzzing() &&
-                       "Should not have incoming tile requests in message queue");
-            }
-            else if (tokens.startsWith(0, "child-"))
-            {
-                forwardToChild(tokens[0], input);
-            }
-            else if (tokens.equals(0, "callback"))
-            {
-                assert(Util::isFuzzing() && "callbacks cannot now appear on the incoming queue");
-            }
-            else
-            {
-                LOG_ERR("Unexpected request: [" << COOLProtocol::getAbbreviatedMessage(input) << "].");
-            }
         }
 
         if (canRenderTiles())
@@ -2589,6 +2566,35 @@ void Document::drainQueue()
         if constexpr (!Util::isMobileApp())
             flushAndExit(EX_SOFTWARE);
     }
+}
+
+bool Document::handleKitQueueMessage(KitQueue::Payload input)
+{
+    const StringVector tokens = StringVector::tokenize(input.data(), input.size());
+
+    if (tokens.equals(0, "eof"))
+    {
+        LOG_INF("Received EOF. Finishing.");
+        return false;
+    }
+    else if (tokens.equals(0, "tile") || tokens.equals(0, "tilecombine"))
+    {
+        assert(Util::isFuzzing() && "Should not have incoming tile requests in message queue");
+    }
+    else if (tokens.startsWith(0, "child-"))
+    {
+        forwardToChild(tokens[0], input);
+    }
+    else if (tokens.equals(0, "callback"))
+    {
+        assert(Util::isFuzzing() && "callbacks cannot now appear on the incoming queue");
+    }
+    else if constexpr (!Util::isFuzzing())
+    {
+        LOG_ERR("Unexpected request: [" << COOLProtocol::getAbbreviatedMessage(input) << "].");
+    }
+
+    return true;
 }
 
 /// Return access to the lok::Document instance.

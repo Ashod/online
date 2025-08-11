@@ -259,6 +259,9 @@ public:
     static void GlobalCallback(const int type, const char* p, void* data);
     static void ViewCallback(const int type, const char* p, void* data);
 
+    /// Handles a single queue-message.
+    bool handleKitQueueMessage(KitQueue::Payload input);
+
 private:
     /// Helper method to broadcast callback and its payload to all clients
     void broadcastCallbackToClients(const int type, const std::string& payload)

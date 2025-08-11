@@ -24,6 +24,7 @@
 #include <thread>
 
 extern std::shared_ptr<KitWebSocketHandler> FuzzKitWebSocketHandler;
+std::shared_ptr<Document> Document;
 
 class ConfigLayer : public Poco::Util::LayeredConfiguration
 {
@@ -111,6 +112,7 @@ bool initializeKit()
     FuzzKitWebSocketHandler->handleMessage(
         std::vector<char>(loadMsg.data(), loadMsg.data() + loadMsg.size()));
 
+    Document = FuzzKitWebSocketHandler->getDocument();
     return true;
 }
 
@@ -122,7 +124,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     {
         // for (size_t i = 0; i < size; ++i)
         {
-            FuzzKitWebSocketHandler->handleMessage(std::vector<char>(
+            // FuzzKitWebSocketHandler->handleMessage(
+            Document->handleKitQueueMessage(std::vector<char>(
                 reinterpret_cast<const char*>(data), reinterpret_cast<const char*>(data) + size));
         }
     }

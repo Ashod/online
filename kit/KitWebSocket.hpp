@@ -53,6 +53,8 @@ public:
 
     int getKitId() const { return _mobileAppDocId; }
 
+    std::shared_ptr<Document> getDocument() const { return _document; }
+
     virtual void handleMessage(const std::vector<char>& data) override;
 
 protected:
