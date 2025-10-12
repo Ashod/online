@@ -5207,6 +5207,18 @@ void DocumentBroker::disconnectedFromKit(bool unexpected)
         LOG_INF("DocBroker [" << _docKey << "] Disconnected from Kit while closing with reason ["
                               << _closeReason << ']');
     }
+
+    // All the sessions waiting to load need to be notified.
+    for (const auto& session : _sessions)
+    {
+        if (!session.second->isLive() && !session.second->inWaitDisconnected() &&
+            !session.second->isCloseFrame())
+        {
+            const std::string msg("error: cmd=load kind=docunloading");
+            LOG_INF("Rejecting loading session [" << session.first << "] with " << msg);
+            session.second->sendTextFrame(msg);
+        }
+    }
 }
 
 std::size_t DocumentBroker::broadcastMessage(const std::string& message) const

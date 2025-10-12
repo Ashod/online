@@ -451,7 +451,7 @@ public:
     /// True if any flag to close or terminate is set.
     bool isUnloadingUnrecoverably() const
     {
-        return isMarkedToDestroy() || _docState.isCloseRequested() ||
+        return isMarkedToDestroy() || _docState.isCloseRequested() || _stop ||
                SigUtil::getShutdownRequestFlag();
     }
 
