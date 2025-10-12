@@ -37,6 +37,11 @@
 
 bool EnableExperimental = false;
 
+namespace SigUtil
+{
+void dumpBacktrace() {}
+} // namespace SigUtil
+
 class FakeSocketTest : public CPPUNIT_NS::TestFixture
 {
     CPPUNIT_TEST_SUITE(FakeSocketTest);
