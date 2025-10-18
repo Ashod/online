@@ -502,13 +502,16 @@ void resetTerminationFlags()
                 char gdb[1024];
                 snprintf(gdb, sizeof(gdb), "gdb --pid %d -batch -ex='thread apply all backtrace full'", getpid());
                 if (system(gdb) != 0)
+                {
                     std::cerr << "Error when executing command: " << gdb << std::endl;
+                    sleep(60);
+                }
             }
             else
             {
                 signalLog(FatalGdbString);
                 std::cerr << "Sleeping 60s to allow debugging: attach " << getpid() << std::endl;
-                sleep(60);
+                // sleep(60);
                 std::cerr << "Finished sleeping to allow debugging of: " << getpid() << std::endl;
             }
         }

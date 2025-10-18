@@ -31,6 +31,7 @@
 #include <Poco/Version.h>
 
 #include "Log.hpp"
+#include "SigUtil.hpp"
 #include "StaticLogHelper.hpp"
 #include "Util.hpp"
 
@@ -774,6 +775,12 @@ namespace Log
             flush();
             ::fflush(nullptr); // Flush all open output streams.
 #endif // !NDEBUG
+
+            if (ThreadLocalBufferCount > 1)
+            {
+                SigUtil::dumpBacktrace();
+                sleep(50);
+            }
 
             assert(ThreadLocalBufferCount <= 1 &&
                    "Unstopped threads may have unflushed buffered log entries");
