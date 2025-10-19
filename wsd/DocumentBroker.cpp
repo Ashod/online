@@ -5234,17 +5234,19 @@ void DocumentBroker::disconnectedFromKit(bool unexpected)
                               << _closeReason << ']');
     }
 
-    // All the sessions waiting to load need to be notified.
-    for (const auto& session : _sessions)
-    {
-        if (!session.second->isLive() && !session.second->inWaitDisconnected() &&
-            !session.second->isCloseFrame())
-        {
-            const std::string msg("error: cmd=load kind=docunloading");
-            LOG_INF("Rejecting loading session [" << session.first << "] with " << msg);
-            session.second->sendTextFrame(msg);
-        }
-    }
+    // // All the sessions waiting to load need to be notified.
+    // for (const auto& session : _sessions)
+    // {
+    //     if (!session.second->isLive() && !session.second->inWaitDisconnected() &&
+    //         !session.second->isCloseFrame())
+    //     {
+    //         const std::string msg("error: cmd=load kind=docunloading");
+    //         LOG_INF("Rejecting loading session [" << session.first << "] with " << msg);
+    //         session.second->sendTextFrame(msg);
+    //     }
+    // }
+
+    failLoadingSessions(/*remove=*/false);
 }
 
 void DocumentBroker::failLoadingSessions(bool remove)
