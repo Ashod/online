@@ -4065,7 +4065,7 @@ void DocumentBroker::finalRemoveSession(const std::shared_ptr<ClientSession>& se
 
         LOG_TRC("Removed " << (readonly ? "" : "non-") << "readonly session [" << sessionId
                            << "] from docKey [" << _docKey << "] to have " << _sessions.size()
-                           << " sessions:" <<
+                           << " session(s): " <<
                 [&](auto& log)
                 {
                     for (const auto& pair : _sessions)
