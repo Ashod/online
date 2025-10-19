@@ -1217,7 +1217,18 @@ void Document::trimAfterInactivity()
             "] [" << lokCallbackTypeToString(type) <<
             "] [" << payload << "].");
 
-    if (type == LOK_CALLBACK_DOCUMENT_PASSWORD_RESET)
+    if (type == LOK_CALLBACK_STATE_CHANGED)
+    {
+        Document* document = dynamic_cast<Document*>(descriptor->getDoc());
+        LOG_TRC(">>> Document::ViewCallback got [" << payload << "] while in "
+                                                   << name(document->_modified));
+        if (document->_modified == ModifiedState::UnModifiedButSaving)
+        {
+        }
+    }
+    else
+
+        if (type == LOK_CALLBACK_DOCUMENT_PASSWORD_RESET)
     {
         Document* document = dynamic_cast<Document*>(descriptor->getDoc());
         Poco::JSON::Object::Ptr object;
@@ -1639,6 +1650,9 @@ bool Document::forkToSave(const std::function<void()>& childSave, int viewId)
         childSocket->setHandler(bgSaveChild);
         childSocket->setWebSocket(); // avoid http upgrade.
         KitSocketPoll::getMainPoll()->insertNewSocket(childSocket);
+        KitSocketPoll::getMainPoll()->wakeup(); // Process messages.
+
+        drainCallbacks(); // Drain any events before finishing the bg save.
 
         getLOKit()->setForkedChild(false);
 
