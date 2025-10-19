@@ -777,6 +777,8 @@ void DocumentBroker::pollThread()
         }
     }
 
+    failLoadingSessions(/*remove=*/false);
+
     // Flush socket data first, if any.
     if (_poll->getSocketCount())
     {
@@ -5248,6 +5250,7 @@ void DocumentBroker::disconnectedFromKit(bool unexpected)
 void DocumentBroker::failLoadingSessions(bool remove)
 {
     // All the sessions waiting to load need to be notified and removed.
+    LOG_TRC("Failing any loading sessions with" << (remove ? "" : "out") << " removal");
     for (auto it = _sessions.rbegin(); it != _sessions.rend();)
     {
         const auto& pair = *it;
