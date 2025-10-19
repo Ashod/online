@@ -873,6 +873,12 @@ private:
     /// This includes only those that are loaded and not waiting disconnection.
     std::size_t countActiveSessions() const;
 
+    /// Returns the number of sessions still loading.
+    std::size_t countLoadingSessions() const;
+
+    /// Notify and remove the loading sessions that we're unloading.
+    void failLoadingSessions(bool remove);
+
     /// Starts the Kit <-> DocumentBroker shutdown handshake
     void disconnectSessionInternal(const std::shared_ptr<ClientSession>& session);
 
