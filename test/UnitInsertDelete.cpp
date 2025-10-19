@@ -132,7 +132,7 @@ UnitBase::TestResult UnitInsertDelete::testInsertDelete()
 
             currentPartHashes = getPartHashCodes(loopStatusJsonObject);
 
-            LOK_ASSERT_EQUAL(11 - it, currentPartHashes.size());
+            LOK_CHECK_EQUAL(11 - it, currentPartHashes.size());
         }
 
         LOK_ASSERT_MESSAGE("Hash code of slide #1 changed after deleting extra slides.",
@@ -152,7 +152,7 @@ UnitBase::TestResult UnitInsertDelete::testInsertDelete()
 
             currentPartHashes = getPartHashCodes(loopStatusJsonObject);
 
-            LOK_ASSERT_EQUAL(it + 1, currentPartHashes.size());
+            LOK_CHECK_EQUAL(it + 1, currentPartHashes.size());
         }
 
         LOK_ASSERT_MESSAGE("Hash code of slide #1 changed after undoing slide delete.",
@@ -177,7 +177,7 @@ UnitBase::TestResult UnitInsertDelete::testInsertDelete()
 
             currentPartHashes = getPartHashCodes(loopStatusJsonObject);
 
-            LOK_ASSERT_EQUAL(11 - it, currentPartHashes.size());
+            LOK_CHECK_EQUAL(11 - it, currentPartHashes.size());
         }
 
         LOK_ASSERT_MESSAGE("Hash code of slide #1 changed after redoing slide delete.",
